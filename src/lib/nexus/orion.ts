@@ -1,10 +1,11 @@
+import {expandSimulationRecords} from './simulation';
 import type {MemoryRecord} from './memory';
 import type {Spec} from './types';
 export type ReviewError={prompt:string;chosen:string;expected:string;solution:string};
 export type TopicReport={topic:string;level:Spec['level'];style:Spec['style'];answers:number;hits:number;exams:number;percent:number;status:'insufficient'|'reinforce'|'practice'|'advance';difficulty:Spec['difficulty'];errors:ReviewError[]};
 export function analyzeHistory(records:MemoryRecord[]){
  const groups=new Map<string,TopicReport>();const seen=new Set<string>();let incomplete=0;
- const ordered=[...records].sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
+ const ordered=expandSimulationRecords(records).sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
  for(const record of ordered){
   if(record.kind!=='exam')continue;
   const {session,answers,examMode}=record.payload;if(!session||!session.id||!session.spec||!Array.isArray(session.questions)||!answers||seen.has(session.id))continue;

@@ -1,0 +1,16 @@
+import type {Session,Spec} from './types';
+import type {ExamSnapshot,MemoryRecord} from './memory';
+export type SimulationMeta={topics:string[];questionTopics:string[];durationMinutes:number;startedAt:number;finishedAt:number;expired:boolean};
+export function combineSessions(sessions:Session[],title:string):{session:Session;questionTopics:string[]}{
+ if(!sessions.length)throw Error('Nenhum bloco gerado.');
+ const seen=new Set<string>();const questions:Session['questions']=[];const questionTopics:string[]=[];const sources=new Map<string,Session['sources'][number]>();let rejected=0;
+ for(const s of sessions){rejected+=s.rejected;for(const source of s.sources)sources.set(source.url,source);for(const q of s.questions){const key=q.prompt.trim().toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');if(seen.has(key)){rejected++;continue;}seen.add(key);questions.push(q);questionTopics.push(s.spec.topic);}}
+ if(!questions.length)throw Error('Nenhuma questão aprovada.');
+ return {session:{id:crypto.randomUUID(),spec:{...sessions[0].spec,topic:title},questions,sources:[...sources.values()],research:sessions.map(s=>`${s.spec.topic}\n${s.research}`).join('\n\n'),rejected,createdAt:new Date().toISOString()},questionTopics};
+}
+export function remainingSeconds(deadline:number,now:number){return Math.max(0,Math.ceil((deadline-now)/1000));}
+export function grade(session:Session,answers:Record<number,number>){const total=session.questions.length;let hits=0,answered=0;session.questions.forEach((q,i)=>{const a=answers[i];if(Number.isInteger(a)&&a>=0&&a<q.options.length){answered++;if(a===q.correct)hits++;}});return {total,hits,answered,wrong:answered-hits,blank:total-answered,score:total?Math.round(100*hits/total)/10:0};}
+export function byTopic(snapshot:ExamSnapshot){const groups=new Map<string,{total:number;hits:number;answered:number}>();snapshot.session.questions.forEach((q,i)=>{const topic=snapshot.simulation?.questionTopics[i]||snapshot.session.spec.topic;const g=groups.get(topic)??{total:0,hits:0,answered:0};g.total++;const a=snapshot.answers[i];if(Number.isInteger(a)&&a>=0&&a<q.options.length){g.answered++;if(a===q.correct)g.hits++;}groups.set(topic,g);});return [...groups].map(([topic,g])=>({topic,...g}));}
+// ORION continues to assess only answered questions; blank questions count against the simulation grade, not mastery.
+export function expandSimulationRecords(records:MemoryRecord[]):MemoryRecord[]{const output:MemoryRecord[]=[];for(const r of records){if(r.kind!=='exam'||!r.payload.simulation){output.push(r);continue;}const {session,answers,simulation}=r.payload;const topics=[...new Set(simulation.questionTopics)];topics.forEach((topic,n)=>{const questions:Session['questions']=[];const mapped:Record<number,number>={};session.questions.forEach((q,i)=>{if(simulation.questionTopics[i]!==topic)return;const j=questions.length;questions.push(q);if(answers[i]!==undefined)mapped[j]=answers[i];});if(questions.length)output.push({...r,payload:{session:{...session,id:session.id+':topic:'+n,spec:{...session.spec,topic}},answers:mapped,examMode:false}});});}return output;}
+export function makeSpec(topic:string,level:Spec['level'],difficulty:Spec['difficulty']):Spec{return {topic,level,difficulty,style:'Prova escolar',count:5};}

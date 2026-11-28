@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,7 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "NEXUS STUDY",
   description: "Sua plataforma de aprendizagem inteligente.",
+  applicationName: "NEXUS STUDY",
+  appleWebApp: { capable: true, title: "NEXUS", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#0b1020" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
