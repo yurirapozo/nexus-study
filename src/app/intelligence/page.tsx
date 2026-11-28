@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
-import {BrainCircuit,Globe,CheckCircle2,GraduationCap,ShieldCheck,LoaderCircle,History,ScanEye,ChartNoAxesCombined,CalendarClock,LayoutDashboard,ArrowRight,BookOpen,Menu,X,Cloud,Target} from 'lucide-react';
+import {BrainCircuit,Globe,CheckCircle2,GraduationCap,ShieldCheck,LoaderCircle,History,ScanEye,ChartNoAxesCombined,CalendarClock,LayoutDashboard,ArrowRight,BookOpen,Menu,X,Cloud,Target,Calculator} from 'lucide-react';
 import {styles as examStyles,levels,difficulties,type Spec,type Stage,type Session,type Event} from '../../lib/nexus/types';
 import css from './intelligence.module.css';
 import Academy from './academy';
@@ -17,6 +17,8 @@ import Recall from './recall';
 import InstallApp from './install-app';
 import Simulation from './simulation';
 import Atlas from './atlas';
+import MathLab from './math-lab';
+import {labForTopic,type LabMode} from '../../lib/nexus/lab';
 import {analyzeHistory,tutorContext,type TopicReport} from '../../lib/nexus/orion';
 type Saved={session:Session;answers:Record<number,number>;examMode?:boolean};
 const agents=[{name:'CORE',role:'Orquestração',icon:BrainCircuit},{name:'ATLAS',role:'Pesquisa',icon:Globe},{name:'ATHENA',role:'Geração',icon:GraduationCap},{name:'LOGOS',role:'Validação',icon:ShieldCheck}] as const;
@@ -43,13 +45,14 @@ function Exam({preset,material,restored,recordId}:{preset:Spec;material?:Materia
  </>;
 }
 
-type WorkspaceTab='home'|'academy'|'exam'|'vision'|'memory'|'orion'|'chronos'|'recall'|'simulation'|'atlas';
+type WorkspaceTab='home'|'academy'|'exam'|'vision'|'memory'|'orion'|'chronos'|'recall'|'simulation'|'atlas'|'lab';
 const sections=[
  {id:'home',group:'Workspace',label:'Visão geral',title:'Seu próximo nível começa aqui.',description:'Sua central de aprendizagem, organizada em um só lugar.',icon:LayoutDashboard},
  {id:'academy',group:'Aprendizagem',label:'Academy',title:'Sala de aula',description:'Aprenda no seu ritmo com ATHENA, sua professora particular.',icon:GraduationCap},
  {id:'exam',group:'Aprendizagem',label:'Exercícios e provas',title:'Centro de treinamento',description:'Pratique com questões inéditas e miniprovas verificadas.',icon:ShieldCheck},
  {id:'simulation',group:'Aprendizagem',label:'Simulados',title:'Sala de provas',description:'Provas cronometradas com folha de respostas e correção final.',icon:Target},
  {id:'atlas',group:'Aprendizagem',label:'Atlas',title:'Pesquisa de provas',description:'Consulte documentos oficiais e importe materiais para estudar.',icon:Globe},
+ {id:'lab',group:'Aprendizagem',label:'Lab',title:'Laboratório de matemática',description:'Experimente gráficos, geometria, volumes e probabilidade.',icon:Calculator},
  {id:'vision',group:'Aprendizagem',label:'Vision',title:'Biblioteca inteligente',description:'Transforme seus materiais escolares em conhecimento.',icon:ScanEye},
  {id:'recall',group:'Aprendizagem',label:'Recall',title:'Memória ativa',description:'Revise cartões no momento certo.',icon:BookOpen},
  {id:'memory',group:'Organização',label:'Memory',title:'Seu histórico',description:'Retome as aulas, provas e materiais salvos na nuvem.',icon:History},
@@ -66,7 +69,7 @@ function WorkspaceHome({onNavigate,onOpen}:{onNavigate:(tab:WorkspaceTab)=>void;
  {error&&<div className={css.panel}><p role="alert" className={css.error}>{error}</p><button className={css.option} onClick={()=>setReload(n=>n+1)}>Tentar novamente</button></div>}
  <section className={css.homeSection}><div className={css.sectionTop}><h2>Continue aprendendo</h2><button className={css.linkButton} onClick={()=>onNavigate('memory')}>Ver histórico <ArrowRight size={15}/></button></div>{!records&&!error?<p className={css.muted}>Carregando histórico…</p>:records&&!latest.length?<p className={css.muted}>Nenhuma aula ou prova salva ainda. Comece pela Academy e salve sua sessão.</p>:latest.map(r=><button className={css.recentRow} key={r.id} onClick={()=>{if(confirm('Abrir registro salvo? Salve antes qualquer atividade aberta que deseje manter.'))onOpen(r);}}><span className={css.recentIcon}>{r.kind==='lesson'?<GraduationCap size={21}/>:<ShieldCheck size={21}/>}</span><span><strong>{r.title}</strong><small>{r.kind==='lesson'?'Aula':'Treinamento'} · {new Date(r.updated_at).toLocaleDateString('pt-BR')}</small></span><ArrowRight size={18}/></button>)}</section>
  <section className={css.homeSection}><div className={css.sectionTop}><h2>Recomendação do ORION</h2><button className={css.linkButton} onClick={()=>onNavigate('orion')}>Ver evolução</button></div><p>{report?.topics[0]?`Próximo assunto sugerido: ${report.topics[0].topic}. ${report.topics[0].status==='insufficient'?'Ainda há poucas respostas para avaliar seu desempenho.':`Aproveitamento registrado: ${report.topics[0].percent}%.`}`:'Salve suas respostas para que o ORION possa identificar prioridades.'}</p><button className={css.option} onClick={()=>onNavigate(report?.topics.length?'orion':'exam')}>{report?.topics.length?'Abrir diagnóstico':'Começar treinamento'} <ArrowRight size={16}/></button></section>
- <section className={css.homeSection}><h2>Explore o NEXUS</h2><div className={css.quickGrid}>{sections.filter(s=>['academy','exam','simulation','atlas','vision','chronos','recall'].includes(s.id)).map(s=><button className={css.quickCard} key={s.id} onClick={()=>onNavigate(s.id)}><s.icon size={25}/><strong>{s.label}</strong><small>{s.description}</small><ArrowRight size={16}/></button>)}</div></section><p className={css.muted}>Indicadores baseados em até 100 registros recentes salvos na nuvem.</p></div>;
+ <section className={css.homeSection}><h2>Explore o NEXUS</h2><div className={css.quickGrid}>{sections.filter(s=>['academy','exam','simulation','atlas','lab','vision','chronos','recall'].includes(s.id)).map(s=><button className={css.quickCard} key={s.id} onClick={()=>onNavigate(s.id)}><s.icon size={25}/><strong>{s.label}</strong><small>{s.description}</small><ArrowRight size={16}/></button>)}</div></section><p className={css.muted}>Indicadores baseados em até 100 registros recentes salvos na nuvem.</p></div>;
 }
 
 export default function Intelligence(){return <MemoryProvider><Workspace/></MemoryProvider>;}
@@ -77,6 +80,7 @@ function Workspace(){
  const [simulationRestore,setSimulationRestore]=useState<Extract<MemoryRecord,{kind:'exam'}>>();const [simulationKey,setSimulationKey]=useState(0);
  function openRecord(r:MemoryRecord){if(r.kind==='exam'&&r.payload.simulation){if(!confirm('Abrir o simulado salvo? Isso substitui qualquer simulado aberto.'))return;setSimulationRestore(r);setSimulationKey(k=>k+1);setTab('simulation');return;}if(r.kind==='lesson'){setAdaptive(undefined);setLessonRestore(r);setAcademyMaterial(r.payload.material);setAcademyPreset({...initial,topic:r.payload.topic,level:r.payload.level});setAcademyKey(k=>k+1);setTab('academy');}else if(r.kind==='exam'){setExamRestore(r);setExamMaterial(undefined);setPreset(r.payload.session.spec);setExamKey(k=>k+1);setTab('exam');}else if(r.kind==='recall'){setRecallId(r.id);setTab('recall');}else{setAtlasMaterial(undefined);setAtlasNotice('');setVisionRestore(r);setVisionKey(k=>k+1);setTab('vision');}}
  const [recallId,setRecallId]=useState<string>();
+ const [labMode,setLabMode]=useState<LabMode>('linear');const [labKey,setLabKey]=useState(0);
  const [tab,setTab]=useState<WorkspaceTab>('home');const [mobileOpen,setMobileOpen]=useState(false);
  function navigate(t:WorkspaceTab){setTab(t);setMobileOpen(false);}const [preset,setPreset]=useState(initial);const [academyPreset,setAcademyPreset]=useState(initial);const [academyMaterial,setAcademyMaterial]=useState<Material>();const [examMaterial,setExamMaterial]=useState<Material>();const [academyKey,setAcademyKey]=useState(0);const [examKey,setExamKey]=useState(0);
  const currentSection=sections.find(s=>s.id===tab)!;
@@ -88,16 +92,17 @@ function Workspace(){
  {['Workspace','Aprendizagem','Organização'].map(group=><div className={css.navGroup} key={group}><small>{group}</small>{sections.filter(s=>s.group===group).map(s=><button key={s.id} className={`${css.navItem} ${tab===s.id?css.navActive:''}`} aria-current={tab===s.id?'page':undefined} onClick={()=>navigate(s.id)}><s.icon size={19}/><span>{s.label}</span></button>)}</div>)}
  <Link href="/trilha-local" className={css.legacyLink}><BookOpen size={17}/> Trilha original (local)</Link>
  <InstallApp/>
- <div className={css.navFoot}><Cloud size={16}/><span>Cloud workspace<br/><small>Versão 1.6</small></span></div></aside>
+ <div className={css.navFoot}><Cloud size={16}/><span>Cloud workspace<br/><small>Versão 1.7</small></span></div></aside>
  <main className={css.workspaceMain}>
  <div className={css.workspaceTop}><button className={css.openNav} aria-label="Abrir menu" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Menu size={23}/></button><span>Workspace <b>/</b> {currentSection.label}</span><span className={css.cloudStatus}><span/> Sessão ativa</span></div>
  <div className={css.workspaceContent}><header className={css.workspaceHeader}><span className={css.eyebrow}>NEXUS STUDY / {currentSection.label.toUpperCase()}</span><h1>{currentSection.title}</h1><p>{currentSection.description}</p></header>
  <div hidden={tab!=='simulation'}><Simulation key={simulationKey} restored={simulationRestore?.payload} recordId={simulationRestore?.id}/></div>
  <div hidden={tab!=='atlas'}><Atlas onVision={()=>navigate('vision')} onImport={(m,notice)=>{if(!confirm('Abrir PDF no Vision? Salve antes qualquer material aberto que deseje manter.'))return;setVisionRestore(undefined);setAtlasMaterial(m);setAtlasNotice(notice);setVisionKey(k=>k+1);navigate('vision');}}/></div>
+ <div hidden={tab!=='lab'}><MathLab key={labKey} initial={labMode}/></div>
  {tab==='recall'&&<Recall initialId={recallId}/>}
  {tab==='home'&&<WorkspaceHome onNavigate={navigate} onOpen={openRecord}/>}
 
- <div hidden={tab!=='academy'}>{academyMaterial&&<button className={css.linkButton} onClick={()=>{setAdaptive(undefined);setAcademyMaterial(undefined);setLessonRestore(undefined);setAcademyKey(k=>k+1);}}>Desvincular material e iniciar aula livre</button>}<Academy adaptive={adaptive} restored={lessonRestore?.payload} recordId={lessonRestore?.id} key={academyKey} material={academyMaterial} initialTopic={academyPreset.topic} initialLevel={academyPreset.level} onPractice={(topic,level)=>{setExamRestore(undefined);setPreset({...initial,topic,level});setExamMaterial(academyMaterial);setExamKey(k=>k+1);setTab('exam');}}/></div>
+ <div hidden={tab!=='academy'}>{academyMaterial&&<button className={css.linkButton} onClick={()=>{setAdaptive(undefined);setAcademyMaterial(undefined);setLessonRestore(undefined);setAcademyKey(k=>k+1);}}>Desvincular material e iniciar aula livre</button>}<Academy onLab={topic=>{setLabMode(labForTopic(topic)??'linear');setLabKey(k=>k+1);navigate('lab');}} adaptive={adaptive} restored={lessonRestore?.payload} recordId={lessonRestore?.id} key={academyKey} material={academyMaterial} initialTopic={academyPreset.topic} initialLevel={academyPreset.level} onPractice={(topic,level)=>{setExamRestore(undefined);setPreset({...initial,topic,level});setExamMaterial(academyMaterial);setExamKey(k=>k+1);setTab('exam');}}/></div>
  <div hidden={tab!=='exam'}>{examMaterial&&<button className={css.linkButton} onClick={()=>{setExamMaterial(undefined);setExamRestore(undefined);setExamKey(k=>k+1);}}>Desvincular material</button>}<Exam restored={examRestore?.payload} recordId={examRestore?.id} key={examKey} preset={preset} material={examMaterial}/></div>
  <div hidden={tab!=='vision'}><Vision key={visionKey} restored={atlasMaterial??visionRestore?.payload} initialNotice={atlasNotice} recordId={visionRestore?.id} onAcademy={(m,t,l)=>{setAdaptive(undefined);setLessonRestore(undefined);setAcademyMaterial(m);setAcademyPreset({...initial,topic:t,level:l});setAcademyKey(k=>k+1);setTab('academy');}} onExam={(m,t,l)=>{setExamRestore(undefined);setExamMaterial(m);setPreset({...initial,topic:t,level:l,style:'Prova escolar'});setExamKey(k=>k+1);setTab('exam');}}/></div>{tab==='memory'&&<MemoryLibrary onOpen={openRecord}/>} <div hidden={tab!=='chronos'}><Chronos onLesson={t=>recommended(t,'academy')} onExam={t=>recommended(t,'exam')}/></div>{tab==='orion'&&<Orion onLesson={t=>recommended(t,'academy')} onExam={t=>recommended(t,'exam')} onMemory={()=>setTab('memory')}/>}</div></main></div>;
 }
