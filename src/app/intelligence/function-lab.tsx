@@ -1,0 +1,10 @@
+'use client';
+import {useId,useState} from 'react';
+import MathText from './math-text';
+import css from './intelligence.module.css';
+export default function FunctionLab(){
+ const [a,setA]=useState(1);const [b,setB]=useState(2);const clip=useId();
+ const px=(x:number)=>180+x*25;const py=(y:number)=>155-y*25;
+ const equation=`f(x)=${a===0?'':a===1?'x':a===-1?'-x':`${a}x`}${a===0?b:b===0?'':b>0?`+${b}`:b}`;
+ return <section className={css.lab}><div className={css.eyebrow}>NEXUS LAB · EXPERIMENTO INTERATIVO</div><h3>Como os coeficientes mudam a reta?</h3><p>Este é um exemplo independente da aula. Mova os controles para comparar as funções.</p><MathText value={`$$\n${equation}\n$$`}/><svg className={css.plot} viewBox="0 0 360 310" role="img" aria-label={`Gráfico de ${equation}`}><defs><clipPath id={clip}><rect x="30" y="30" width="300" height="250"/></clipPath></defs><rect x="30" y="30" width="300" height="250" rx="6" fill="#0b1020"/>{Array.from({length:13},(_,i)=>i-6).map(x=><g key={x}><line x1={px(x)} x2={px(x)} y1="30" y2="280" stroke="#263149"/><text x={px(x)} y="298" textAnchor="middle" fill="#a3acc3" fontSize="10">{x}</text></g>)}{Array.from({length:11},(_,i)=>i-5).map(y=><g key={y}><line x1="30" x2="330" y1={py(y)} y2={py(y)} stroke="#263149"/><text x="21" y={py(y)+3} textAnchor="end" fill="#a3acc3" fontSize="10">{y}</text></g>)}<path d="M30 155 H330 M180 30 V280" stroke="#94a3b8" strokeWidth="1.5"/><g clipPath={`url(#${clip})`}><line x1={px(-6)} y1={py(-6*a+b)} x2={px(6)} y2={py(6*a+b)} stroke="#a78bfa" strokeWidth="3"/><circle cx={px(0)} cy={py(b)} r="5" fill="#38bdf8"/></g><text x="340" y="151" fill="#cbd5e1">x</text><text x="185" y="21" fill="#cbd5e1">y</text></svg><label>Coeficiente angular (a): {a}<input type="range" min={-3} max={3} step={1} value={a} onChange={e=>setA(Number(e.target.value))}/></label><label>Coeficiente linear (b): {b}<input type="range" min={-4} max={4} step={1} value={b} onChange={e=>setB(Number(e.target.value))}/></label><p>{a>0?'A função é crescente.':a<0?'A função é decrescente.':'A função é constante, não é do primeiro grau.'} A reta cruza o eixo y em (0, {b}).</p></section>;
+}
